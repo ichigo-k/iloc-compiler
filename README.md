@@ -1,55 +1,77 @@
-//GROUP NUMBER
-//MEMBER NAME: Kephas Tetteh INDEX NUMBER: 4211230210
+# 411fe: ILOC Compiler Front-End
 
+A compiler front-end for a subset of **ILOC**, the intermediate assembly language from *Engineering a Compiler* (Cooper & Torczon). It scans ILOC source into tokens, parses it with line-numbered error messages, and builds and prints an intermediate representation.
 
-# ICT411 – Compilers & Translators  
-## Mid-Semester Project: ILOC Compiler Front-End  
-**Ghana Communication Technology University (GCTU)**  
-**Faculty of Computing and Information Systems**  
-**Department of Information Technology**  
-**Level 400 – BIT**
+Written in Python 3 with no dependencies. Built for ICT411 (Compilers & Translators) at Ghana Communication Technology University.
 
----
+## Pipeline
 
-### Project Title  
-**411fe – A Simple ILOC Front-End (Scanner, Parser & IR Builder)**
+```
+source.iloc ──▶ Scanner ──▶ tokens ──▶ Parser ──▶ errors / OK ──▶ IR builder ──▶ IR listing
+                 (-s)                    (-p)                        (-r)
+```
 
-### Group Members
-1. Kephas Tetteh – **4211230210**  
+| Flag | Stage | Output |
+| --- | --- | --- |
+| `-s` | Scan | One token per line: line number, category, lexeme |
+| `-p` | Scan + parse (default) | Syntax errors with line numbers, or success |
+| `-r` | Scan + parse + IR | The intermediate representation, one operation per line |
+| `-h` | | Help |
 
-> Start Date: Thursday, December 11, 2025  
-> Due Date:   Friday, December 26, 2025 (11:59 PM)
+## Supported operations
 
----
+| Kind | Opcodes | Form |
+| --- | --- | --- |
+| Arithmetic | `add`, `sub`, `mult`, `lshift`, `rshift` | `op r1 , r2 => r3` |
+| Load immediate | `loadI` | `loadI 10 => r1` |
+| Memory | `load`, `store` | `load r1 => r2` |
+| Output | `output` | `output 1024` |
+| No-op | `nop` | `nop` |
 
-### Project Overview  
-This project implements a compiler front-end named `411fe` that processes a subset of the ILOC assembly language.  
-It supports:
-- Lexical analysis (scanner) → `-s` flag
-- Syntax analysis (parser with error reporting) → `-p` flag
-- Intermediate Representation (IR) construction and printing → `-r` flag
-- Help menu → `-h` flag
+Token categories: `OPCODE`, `REGISTER`, `CONSTANT`, `COMMA`, `ASSIGN_ARROW`.
 
-The program is written in **Python 3**.
+## Usage
 
----
+```bash
+python3 411fe.py -h
+python3 411fe.py -s tests/valid.iloc
+python3 411fe.py -p tests/invalid.iloc
+python3 411fe.py -r tests/valid.iloc
+```
 
-### How to Build & Run  
+Or use the wrapper script: `chmod +x 411fe.sh && ./411fe.sh -r tests/valid.iloc`.
 
-1. Make sure Python 3 is installed:
-   ```bash
-   python3 --version
-   ```
-   
-2. Make the launcher script executable:
-    ```bash
-   chmod +x 411fe
-   ```
+### Example
 
-3. Run the program
-    ```bash
-    ./411fe -h                  # show help
-    ./411fe -s ./tests/valid.iloc     # scan only
-    ./411fe -p ./tests/valid.iloc       # scan + parse (default mode)
-    ./411fe -r ./tests/valid.iloc     # scan + parse + print IR
-    ```
+Input (`tests/valid.iloc`):
+
+```
+loadI 10       => r1
+loadI 2025     => r2
+add   r1 , r2  => r3
+sub   r3 , 3   => r4
+```
+
+`-r` output:
+
+```
+Line 1: loadI — op1: 10 — dest: r1
+Line 2: loadI — op1: 2025 — dest: r2
+Line 3: add — r1, r2 => r3
+Line 4: sub — r3, 3 => r4
+```
+
+`-p` on `tests/invalid.iloc`:
+
+```
+Error on line 1: 'add' expects 6 tokens (opcode, operand1, ',', operand2, '=>', destination register)
+Error on line 2: 'load' expects a source and destination register
+Error on line 3: Missing operand after 'output'
+Error on line 4: Invalid operand for 'nop'
+```
+
+## Test files
+
+- `tests/valid.iloc`: every supported operation, well formed
+- `tests/invalid.iloc`: one syntax error per line
+- `tests/sample.iloc`: a mixed example
